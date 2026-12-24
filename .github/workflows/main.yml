@@ -1,53 +1,82 @@
 name: CI/CD
 
+# Start a workflow run on a push or pull request.
 on: [push, pull_request]
 
+# Default permission: read repository contents.
 permissions:
   contents: read
 
 jobs:
+  # JOB 1: Test the application logic.
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest # A fresh GitHub-hosted Linux runner.
     steps:
+      # Download the commit being tested onto the runner.
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
+      # Install and configure Node.js 24.
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+
+      # Install exact package versions from package-lock.json.
       - run: npm ci
+
+      # Execute the test script in package.json (Jest).
       - run: npm test
 
+  # JOB 2: Package the static website for deployment.
   prepare:
-    needs: test
+    needs: test # Wait for the test job to succeed.
+
+    # Only prepare a release when code is pushed to main.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: read
     steps:
+      # Each job has its own runner, so check out again.
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
+      # Read the repository's GitHub Pages configuration.
       - uses: actions/configure-pages@v5
+
+      # Create a folder containing only the website files.
+      # The | allows multiple shell commands in one step.
       - name: Prepare website
         run: |
           mkdir site
           cp index.html styles.css sort.js app.js site/
+
+      # Package and save the folder as an artifact named github-pages.
+      # This is how files are passed from one runner to another.
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
 
+  # JOB 3: Publish the artifact to GitHub Pages.
   deploy:
-    needs: prepare
+    needs: prepare # Wait for preparation to succeed.
     runs-on: ubuntu-latest
+
+    # Give this job permission to publish and authenticate.
     permissions:
       pages: write
       id-token: write
+
+    # The deployment environment and the published website URL.
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Retrieve the uploaded artifact and publish it.
+      # The step ID lets us reference its output above.
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
