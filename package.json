@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "jest --no-watchman"
+    "test": "jest --no-watchman",
+    "test:e2e": "playwright test"
   },
   "keywords": [],
   "author": "",
@@ -12,5 +13,14 @@
   "type": "commonjs",
   "dependencies": {
     "jest": "^30.4.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  },
+  "jest": {
+    "testMatch": [
+      "<rootDir>/tests/unit/**/*.test.js",
+      "<rootDir>/tests/integration/**/*.test.js"
+    ]
   }
 }

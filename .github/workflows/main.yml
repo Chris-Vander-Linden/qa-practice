@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  # JOB 1: Test the application logic.
+  # JOB 1: Run the Jest and Playwright tests.
   test:
     runs-on: ubuntu-latest # A fresh GitHub-hosted Linux runner.
     steps:
@@ -28,9 +28,15 @@ jobs:
       # Execute the test script in package.json (Jest).
       - run: npm test
 
+      # Install Chromium and the Linux libraries needed by Playwright.
+      - run: npx playwright install --with-deps chromium
+
+      # Run the browser test before the site can be deployed.
+      - run: npm run test:e2e
+
   # JOB 2: Package the static website for deployment.
   prepare:
-    needs: test # Wait for the test job to succeed.
+    needs: test # Wait for both test suites to succeed.
 
     # Only prepare a release when code is pushed to main.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
